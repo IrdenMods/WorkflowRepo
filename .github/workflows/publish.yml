@@ -39,7 +39,8 @@ jobs:
 
       - name: Get version
         id: extract_version
-        run: echo "::set-output name=version::$(jq -r '.version' _metadata)"
+        shell: bash
+        run: echo "version=$(jq -r '.version' _metadata)" >> "$GITHUB_OUTPUT"
 
       - name: Get latest release version
         if: ${{inputs.release}}
@@ -78,7 +79,7 @@ jobs:
       - name: Run Asset Packer
         uses: KrashV/starbound-asset-packer-action@v1
         with:
-          output: ${{ inputs.MOD_NAME }}.pak
+          output: ${{ inputs.mod_name }}.pak
 
       - name: 'Create GitHub Release'
         if: ${{inputs.release}}
@@ -112,8 +113,25 @@ jobs:
           filename: ${{ inputs.mod_name }}.pak
           content: "<@&${{ vars.ROLE_MENTION }}> ${{ inputs.mod_name }} V${{ steps.extract_version.outputs.version }}\n${{ steps.read_file.outputs.contents }}"
 
+      - name: Upload archive for server deployment
+        if: ${{ inputs.upload_to_server }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: mod-archive
+          path: ${{ inputs.mod_name }}.pak
+          if-no-files-found: error
+
+  upload_to_server:
+    runs-on: ubuntu-latest
+    needs: build
+    if: ${{ inputs.upload_to_server }}
+    steps:
+      - name: Download archive
+        uses: actions/download-artifact@v4
+        with:
+          name: mod-archive
+
       - name: Upload mod to Server via SCP
-        if: ${{inputs.upload_to_server}}
         uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.SERVER_HOST }}
