@@ -21,6 +21,11 @@ on:
         description: Name of the mod
         required: true
         type: string
+      upload_to_server:
+        description: Uploads the mod to the game server via SCP
+        required: false
+        type: boolean
+        default: false
 
 jobs:
   build:
@@ -107,4 +112,15 @@ jobs:
           filename: ${{ inputs.mod_name }}.pak
           content: "<@&${{ vars.ROLE_MENTION }}> ${{ inputs.mod_name }} V${{ steps.extract_version.outputs.version }}\n${{ steps.read_file.outputs.contents }}"
 
-        
+      - name: Upload mod to Server via SCP
+        if: ${{inputs.upload_to_server}}
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          port: ${{ secrets.SERVER_PORT }}
+          username: ${{ secrets.SERVER_USERNAME }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          passphrase: ${{ secrets.SERVER_SSH_PASSPHRASE }}
+          source: ${{ inputs.mod_name }}.pak
+          overwrite: true
+          target: ${{ secrets.SERVER_MODS_PATH }}
